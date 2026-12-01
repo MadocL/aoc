@@ -3,7 +3,7 @@ from utils.pretty_printing import line_by_line_print
 
 
 def custom_sort(items: list, reverse: bool) -> list:
-    """merge sort, using second element of tuple as key"""
+    """recursive merge sort, using second element of tuple as key"""
     if len(items) <= 1:
         return items
 
