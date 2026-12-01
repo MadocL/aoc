@@ -1,3 +1,7 @@
+from utils.load_inputs import load_file
+from utils.pretty_printing import line_by_line_print
+
+
 def part1(inputs) -> int:
     return 0
 
@@ -6,12 +10,13 @@ def part2(inputs) -> int:
     return 0
 
 
-FILENAME = 'day.txt'
-with open(f'inputs/{FILENAME}', mode='r', encoding='utf-8') as file:
-    raw_inputs = file.readlines()
+FILENAME = "day.txt"
 
-parsed_inputs = [line for line in raw_inputs]
+parsed_inputs = [
+    line
+    for line in load_file("2026/inputs/", FILENAME)
+]
 
-print(parsed_inputs)
-print(part1(parsed_inputs))
-print(part2(parsed_inputs))
+line_by_line_print(parsed_inputs)
+print(f"Part 1: {part1(parsed_inputs)}")
+print(f"Part 2: {part2(parsed_inputs)}")
