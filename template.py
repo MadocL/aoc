@@ -10,12 +10,10 @@ def part2(inputs) -> int:
     return 0
 
 
-FILENAME = "day.txt"
+FILENAME = "dayXXs.txt"
+# FILENAME = "dayXX.txt"
 
-parsed_inputs = [
-    line
-    for line in load_file("2026/inputs/", FILENAME)
-]
+parsed_inputs = [line for line in load_file("2026/inputs/", FILENAME)]
 
 line_by_line_print(parsed_inputs)
 print(f"Part 1: {part1(parsed_inputs)}")
