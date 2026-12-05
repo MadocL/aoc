@@ -1,5 +1,5 @@
 from utils.load_inputs import load_file, load_matrix
-from utils.pretty_printing import line_by_line_print
+from utils.pretty_printing import matrix_print
 
 
 def search_trees(matrix):
@@ -41,21 +41,47 @@ def search_squares(tree_positions):
     return squares
 
 
+def search_all_squares(tree_positions):
+    """including non grid aligned ones"""
+    squares = []
+
+    for x, y in tree_positions:
+        for x2, y2 in tree_positions:
+            if x != x2 or y != y2:
+                x_delta = x2 - x
+                y_delta = y2 - y
+
+                third_point = (x-y_delta, y+x_delta)
+                fourth_point = (x2-y_delta, y2+x_delta)
+                square = set([(x, y), (x2, y2), third_point, fourth_point])
+                if (
+                    third_point in tree_positions and
+                    fourth_point in tree_positions and
+                    square not in squares
+                ):
+                    squares.append(square)
+
+    return squares
+
 def part1(inputs) -> int:
     squares = search_squares(search_trees(inputs))
-    line_by_line_print(squares)
+    for square in squares:
+        matrix_print(inputs, char_to_reverse=list(square))
     return len(squares)
 
 
 def part2(inputs) -> int:
-    return 0
+    squares = search_all_squares(search_trees(inputs))
+    for square in squares:
+        matrix_print(inputs, char_to_reverse=list(square))
+    return len(squares)
 
 
-FILENAME = "day03s.txt"
+FILENAME = "day03s2.txt"
 # FILENAME = "day03.txt"
 
 parsed_inputs = load_matrix(load_file("2026/inputs/", FILENAME))
 
-line_by_line_print(parsed_inputs)
+matrix_print(parsed_inputs)
 print(f"Part 1: {part1(parsed_inputs)}")
 print(f"Part 2: {part2(parsed_inputs)}")
