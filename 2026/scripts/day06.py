@@ -26,19 +26,20 @@ def get_all_connections_by_light_id(inputs):
 
     for light_id in all_connections_by_light_id.keys():
         all_connections_by_light_id[light_id] = set(all_connections_by_light_id[light_id])
-    line_by_line_print(all_connections_by_light_id.items())
+
     return dict(all_connections_by_light_id)
 
 
 def part1(inputs) -> int:
     all_connections_by_light_id = get_all_connections_by_light_id(inputs)
+    line_by_line_print(all_connections_by_light_id.items())
+
     lights_at_center = dict(
         filter(
             lambda x: len(x[1]) == 4,
             all_connections_by_light_id.items()
         )
     )
-    print(lights_at_center)
 
     while len(lights_at_center.keys()) > 1:
         lights_at_center = dict(
@@ -51,29 +52,34 @@ def part1(inputs) -> int:
     return list(lights_at_center.keys())[0]
 
 
-def search_paths_to_grid_bound(all_connections_by_light_id, start_ligth_id) -> list[list]:
+def search_direct_paths_to_grid_bound(all_connections_by_light_id, start_ligth_id) -> list[list[int]]:
+    """
+    this function explore the lights graph from the start_light_id to the borders of the graph
+    it returns the four straight paths (list of visited light along the way) from the start, corresponding to the four
+    possible directions from the start (the four directly connected lights)
+
+    to explore the graph and return straight-lined paths, i based myself on some postulates:
+        - each light has four neighbours
+        - one of this neighbours is the previous light, it would make me backtrack so i ignore it
+        - two of them are neighbours on the side, only them share a neighbour with one of the neighbours of the previous
+            light, i ignore them
+        - the last one is the good one
+
+    as soon as i reach a light with less than four connected lights, i stop the loop as i reached the grid border
+    """
     paths = []
     for connected_light in all_connections_by_light_id[start_ligth_id]:
         previous_light = start_ligth_id
         current_light = connected_light
         path = [connected_light]
         while len(all_connections_by_light_id[current_light]) == 4:
-            next_lights = all_connections_by_light_id[current_light]
-            # print(f"{previous_light=} {all_connections_by_light_id[previous_light]}")
-            # print(f"{current_light=}")
-            # print(f"{next_lights=}")
-            # temp_print = list(next_lights)
-            # print(f"1. {temp_print[0]} {all_connections_by_light_id[temp_print[0]]}")
-            # print(f"2. {temp_print[1]} {all_connections_by_light_id[temp_print[1]]}")
-            # print(f"3. {temp_print[2]} {all_connections_by_light_id[temp_print[2]]}")
-            # print(f"4. {temp_print[3]} {all_connections_by_light_id[temp_print[3]]}")
             next_light = list(filter(
                 lambda next_light: next_light != previous_light and len(
                     all_connections_by_light_id[next_light].intersection(
                         all_connections_by_light_id[previous_light]
                     )
                 ) == 1,
-                next_lights
+                all_connections_by_light_id[current_light]
             ))[0]
             previous_light = current_light
             current_light = next_light
@@ -84,36 +90,32 @@ def search_paths_to_grid_bound(all_connections_by_light_id, start_ligth_id) -> l
 
 def part2(inputs, fixed_ligths, searched_light) -> int:
     all_connections_by_light_id = get_all_connections_by_light_id(inputs)
-    grid_size = int(math.sqrt(len(all_connections_by_light_id.keys())))
-    grid = [[None]*grid_size for _ in range(grid_size)]
+    first_fixed_light = fixed_ligths[0]
+    second_fixed_light = fixed_ligths[1]
 
-    max_coord_x = max(coords[0] for _, coords in fixed_ligths)
-    max_coord_y = max(coords[1] for _, coords in fixed_ligths)
-
-    offset_x = max_coord_x - grid_size + 1
-    offset_y = max_coord_y - grid_size + 1
-
-    for light_id, coords in fixed_ligths:
-        grid[coords[0]-offset_x][coords[1]-offset_y] = light_id
-
-    print(searched_light)
-    searched_light_paths = search_paths_to_grid_bound(all_connections_by_light_id, searched_light)
-    line_by_line_print(searched_light_paths)
-    first_fixed_ligth_paths = search_paths_to_grid_bound(all_connections_by_light_id, fixed_ligths[0][0])
-    line_by_line_print(first_fixed_ligth_paths)
+    direct_paths_to_grid_bound = {}
+    for light in [
+        searched_light,
+        first_fixed_light[0],
+        second_fixed_light[0]
+    ]:
+        direct_paths_to_grid_bound[light] = search_direct_paths_to_grid_bound(
+            all_connections_by_light_id, light
+        )
+        line_by_line_print(direct_paths_to_grid_bound[light])
 
     # find crossing paths
     deltas = []
-    for sl_path in searched_light_paths:
-        for ffl_path in first_fixed_ligth_paths:
+    for sl_path in direct_paths_to_grid_bound[searched_light]:
+        for ffl_path in direct_paths_to_grid_bound[first_fixed_light[0]]:
             intersection = set(sl_path).intersection(set(ffl_path))
             if len(intersection) == 1:
                 deltas.append(sl_path.index(list(intersection)[0]) + 1)
                 deltas.append(ffl_path.index(list(intersection)[0]) + 1)
                 print(f"crossed at {intersection}")
             if len(intersection) > 1:
-                print(f"aligned to at {intersection}")
-                # flemme d'implémenter ce cas, peu de chance qu'il apparaisse dans mon input
+                # this edge case does not happen in my inputs
+                print(f"aligned on {intersection}")
     print(deltas)  # [1, 8, 8, 1]
     # ffl: 47, 30
     # 1, 8 -> 48, 38
@@ -127,17 +129,16 @@ def part2(inputs, fixed_ligths, searched_light) -> int:
     # -8, -1 -> 39, 29
 
     deltas = []
-    second_fixed_ligth_paths = search_paths_to_grid_bound(all_connections_by_light_id, fixed_ligths[1][0])
-    for sl_path in searched_light_paths:
-        for sfl_path in second_fixed_ligth_paths:
+    for sl_path in direct_paths_to_grid_bound[searched_light]:
+        for sfl_path in direct_paths_to_grid_bound[second_fixed_light[0]]:
             intersection = set(sl_path).intersection(set(sfl_path))
             if len(intersection) == 1:
                 deltas.append(sl_path.index(list(intersection)[0]) + 1)
                 deltas.append(sfl_path.index(list(intersection)[0]) + 1)
                 print(f"crossed at {intersection}")
             if len(intersection) > 1:
-                print(f"aligned to at {intersection}")
-                # flemme d'implémenter ce cas, peu de chance qu'il apparaisse dans mon input
+                # this edge case does not happen in my inputs
+                print(f"aligned on {intersection}")
     print(deltas)  # [21, 17, 17, 21]
     # ffl: 29, 59
     # 21, 17 -> 50, 76
@@ -150,7 +151,7 @@ def part2(inputs, fixed_ligths, searched_light) -> int:
     # 17, -21 -> 46, 38 !!
     # -17, -21 -> 12, 38
 
-    # 46, 38 is the solution
+    # 46,38 is the solution
     return 0
 
 
