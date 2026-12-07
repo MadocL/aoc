@@ -113,7 +113,7 @@ def part1(inputs) -> int:
     return list(lights_at_center.keys())[0]
 
 
-def part2(inputs, fixed_ligths, searched_light) -> int:
+def part2(inputs, fixed_ligths, searched_light) -> str:
     all_connections_by_light_id = get_all_connections_by_light_id(inputs)
     if searched_light not in all_connections_by_light_id.keys():
         raise ValueError("searched light does not exist")
